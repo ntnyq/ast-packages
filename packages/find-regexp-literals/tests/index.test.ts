@@ -5,6 +5,7 @@ import type { Options, RegExpLiteral } from '../src'
 describe('find-regexp-literals', () => {
   it('exports the public option and result types', () => {
     expect.assertions(0)
+
     expectTypeOf<Parameters<typeof findRegExpLiterals>[1]>().toEqualTypeOf<
       Options | undefined
     >()
@@ -15,8 +16,10 @@ describe('find-regexp-literals', () => {
 
   it('does not reuse cached parser locations', () => {
     expect.assertions(1)
+
     const code = '/cached/g'
     findRegExpLiterals(code, { cache: true })
+
     expect(
       findRegExpLiterals(code, {
         cache: true,
@@ -40,24 +43,30 @@ describe('find-regexp-literals', () => {
 
   it('does not reuse cached parses across languages', () => {
     expect.assertions(1)
+
     const code = 'const pattern: RegExp = /cached-language/g'
     findRegExpLiterals(code, { cache: true, language: 'ts' })
+
     expect(() => findRegExpLiterals(code, { cache: true })).toThrow(SyntaxError)
   })
 
   it('does not reuse cached parses across parser options', () => {
     expect.assertions(1)
+
     const code = 'return /cached-return/g'
     findRegExpLiterals(code, { cache: true, allowReturnOutsideFunction: true })
+
     expect(() => findRegExpLiterals(code, { cache: true })).toThrow(SyntaxError)
   })
 
   it('keeps cached locations independent of caller mutations', () => {
     expect.assertions(2)
+
     const code = '/cached-independent/g'
     const first = findRegExpLiterals(code, { cache: true })
     const expected = structuredClone(first)
     first[0].loc!.start!.line = 99
+
     expect(findRegExpLiterals(code, { cache: true })).toStrictEqual(expected)
     expect(findRegExpLiterals(code)).toStrictEqual(expected)
   })
@@ -112,6 +121,7 @@ describe('find-regexp-literals', () => {
 
   it('finds nested literals in source order', () => {
     expect.assertions(1)
+
     const code = `
       function match(value) {
         return /foo/.test(value) ? [/bar/g] : { fallback: /baz/i }
@@ -151,6 +161,7 @@ describe('find-regexp-literals', () => {
 
   it('finds literals inside template expressions', () => {
     expect.assertions(1)
+
     const code = `\`result: \${/foo/g.test(value)}\``
 
     expect(findRegExpLiterals(code)).toMatchObject([

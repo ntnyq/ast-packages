@@ -9,6 +9,7 @@ import FIXTURE_TS from './fixtures/ts.ts?raw'
 describe('find-npm-packages', () => {
   it('exports the public option and result types', () => {
     expect.assertions(0)
+
     expectTypeOf<Parameters<typeof findNpmPackages>[1]>().toEqualTypeOf<
       Options | undefined
     >()
@@ -65,6 +66,7 @@ describe('find-npm-packages', () => {
     ['lo\\\u2029dash', 'lodash', { line: 2, column: 4 }],
   ])('tracks the raw source range of %j', (rawName, name, end) => {
     expect.assertions(1)
+
     const code = `import '${rawName}/subpath'`
     const start = code.indexOf("'") + 1
 
@@ -92,6 +94,7 @@ describe('find-npm-packages', () => {
     [String.raw`f\0615`, 'f15'],
   ])('tracks the raw range of legacy octal escapes in %j', (rawName, name) => {
     expect.assertions(1)
+
     const code = `require('${rawName}/subpath')`
     const start = code.indexOf("'") + 1
     const end = start + rawName.length
@@ -133,6 +136,7 @@ describe('find-npm-packages', () => {
     'returns arrow function dependencies in source order for %s',
     (code, names) => {
       expect.assertions(2)
+
       const packages = findNpmPackages(code, { language: 'ts' })
 
       expect(packages.map(pkg => pkg.name)).toStrictEqual(names)
@@ -151,6 +155,7 @@ describe('find-npm-packages', () => {
     "import(((('foo'))))",
   ])('finds dependencies through explicit parentheses in %s', code => {
     expect.assertions(2)
+
     const expected = findNpmPackages(code)
 
     expect(expected.map(pkg => pkg.name)).toStrictEqual(['foo'])
@@ -181,7 +186,9 @@ describe('find-npm-packages', () => {
 
   it('preserves escaped ranges with parser offsets', () => {
     expect.assertions(1)
+
     const code = String.raw`import 'lo\u0064ash/fp'`
+
     expect(
       findNpmPackages(code, {
         startLine: 3,
@@ -203,8 +210,10 @@ describe('find-npm-packages', () => {
 
   it('does not reuse cached parser locations', () => {
     expect.assertions(1)
+
     const code = "import 'cached-package'"
     findNpmPackages(code, { cache: true })
+
     expect(
       findNpmPackages(code, {
         cache: true,
@@ -226,18 +235,22 @@ describe('find-npm-packages', () => {
 
   it('does not reuse cached parses across languages', () => {
     expect.assertions(1)
+
     const code = "const foo: unknown = require('foo')"
     findNpmPackages(code, { cache: true, language: 'ts' })
+
     expect(() => findNpmPackages(code, { cache: true })).toThrow(SyntaxError)
   })
 
   it('keeps cached results independent of caller mutations', () => {
     expect.assertions(2)
+
     const code = "import 'cached-independent'"
     const first = findNpmPackages(code, { cache: true })
     const expected = structuredClone(first)
     first[0].name = 'changed'
     first[0].loc.start.line = 99
+
     expect(findNpmPackages(code, { cache: true })).toStrictEqual(expected)
     expect(findNpmPackages(code)).toStrictEqual(expected)
   })
